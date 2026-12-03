@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<title>De Bhaskara ao i</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,500;1,500&display=swap">
+<style>
+/* Layout: palco 16:9 à esquerda (um desenho por passo), painel à direita com passos, texto, controles e a conta ao vivo.
+   Mesmo visual escuro da série. */
+:root{
+  --bg:#090a0f; --surface:#12151e; --stage:#0a0c12; --stroke:#272c3c;
+  --text:#eef1f8; --muted:#98a1b6; --faint:#6b7389;
+  --blue:#58c4dd; --green:#83c167; --red:#fc6255; --yellow:#ffd54a; --violet:#c792ea;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --serif:'STIX Two Text',Georgia,'Times New Roman',serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--font)}
+button,input,label{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1360px;margin:0 auto;padding-block:20px 36px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{margin-bottom:16px}
+.eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+h1{margin:0;font-size:clamp(24px,3.6vw,34px);font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.sub{margin:6px 0 0;color:var(--muted);max-width:70ch}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
+@media(max-width:1080px){.layout{grid-template-columns:minmax(0,1fr)}}
+.main{min-width:0}
+.cell{position:relative;border:1px solid var(--stroke);border-radius:14px;overflow:hidden;background:var(--stage);aspect-ratio:16/9;min-width:0}
+@media(max-width:700px){.cell{aspect-ratio:1/1}}
+canvas{display:block;width:100%;height:100%}
+.panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--stroke);border-radius:14px;padding:14px 16px;min-width:0}
+h2{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h3{margin:0 0 8px;font-size:18px;line-height:1.3}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{border:1px solid #333a50;background:var(--stage);border-radius:999px;padding:5px 11px;color:#c9d1e3;font-size:13px}
+.chip:hover{border-color:var(--blue)}
+.chip[aria-pressed="true"]{border-color:var(--blue);background:#1b2738;color:#e6f6ff}
+.prog{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.body p{margin:0 0 8px;color:#d3d9e8}
+.body b{color:var(--text)}
+.ctl{display:grid;gap:8px;margin:12px 0 0}
+.cl{display:grid;grid-template-columns:3.2em 1fr 4.6em;gap:10px;align-items:center}
+.cl span{font:italic 500 17px var(--serif)}
+.cl input{accent-color:var(--blue);min-width:0;width:100%}
+.cl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.form{margin-top:12px;background:var(--stage);border:1px solid var(--stroke);border-radius:12px;padding:10px 14px;font:500 17px/1.9 var(--serif);overflow-x:auto;font-variant-numeric:tabular-nums}
+.form:empty{display:none}
+.form small{font:13px var(--font);color:var(--muted)}
+.form .dim{opacity:.35}
+.cg{color:var(--green)}.cr{color:var(--red)}.cb{color:var(--blue)}.cy{color:var(--yellow)}.cv{color:var(--violet)}
+.nav{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.mini{border:1px solid var(--stroke);background:var(--surface);border-radius:8px;padding:6px 12px;color:var(--muted)}
+.mini:hover:not(:disabled){color:var(--text);border-color:#3a4157}
+.mini:disabled{opacity:.4;cursor:default}
+.nav .next{margin-left:auto;background:var(--blue);color:#06141a;border-color:var(--blue);font-weight:600}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Até Foguetes · Equações · Ep. 1</p>
+    <h1>De Bhaskara ao i</h1>
+    <p class="sub">Por que a fórmula de Bhaskara funciona, e o que a equação do 3º grau tem a ver com um número que “não existe”.</p>
+  </header>
+  <div class="layout">
+    <section class="main" aria-label="Desenho">
+      <div class="cell" id="cell"><canvas id="cv" aria-label="Desenho do passo atual"></canvas></div>
+    </section>
+    <aside class="panel">
+      <div class="card">
+        <h2>Passos</h2>
+        <div class="steps" id="steps"></div>
+        <div class="prog" id="prog"></div>
+        <h3 id="title"></h3>
+        <div class="body" id="body"></div>
+        <div class="ctl" id="ctl"></div>
+        <div class="chips" id="chips"></div>
+        <div class="form" id="form"></div>
+        <div class="nav">
+          <button type="button" class="mini" id="prev">Anterior</button>
+          <button type="button" class="mini next" id="next">Próximo</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var C={bg:'#0a0c12',card:'#0d1018',grid:'#1b2130',axis:'#8b93a8',blue:'#58c4dd',green:'#83c167',red:'#fc6255',yellow:'#ffd54a',violet:'#c792ea',text:'#eef1f8',muted:'#98a1b6'};
+var SERIF="'STIX Two Text',Georgia,serif",SANS="Inter,system-ui,sans-serif";
+function fmt(n){var s=String(Math.round(n*100)/100);if(s==='-0')s='0';return s.replace('-','−')}
+function fc(a,b){
+  var re=Math.abs(a)<1e-9?'':fmt(a),im=Math.abs(b)<1e-9?'':(Math.abs(Math.abs(b)-1)<1e-9?'':fmt(Math.abs(b)))+'i';
+  if(!im)return re||'0';
+  if(!re)return (b<0?'−':'')+im;
+  return re+(b<0?' − ':' + ')+im;
+}
+function T(ctx,txt,x,y,o){o=o||{};ctx.save();ctx.fillStyle=o.col||C.text;ctx.font=o.font||('500 13px '+SANS);ctx.textAlign=o.al||'left';ctx.textBaseline=o.base||'alphabetic';ctx.fillText(txt,x,y);ctx.restore()}
+function niceStep(r){var p=Math.pow(10,Math.floor(Math.log(r)/Math.LN10)),m=r/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+function plot(box,xr,yr){
+  var P={x0:xr[0],x1:xr[1],y0:yr[0],y1:yr[1],bx:box.x,by:box.y,bw:box.w,bh:box.h};
+  P.X=function(x){return P.bx+(x-P.x0)/(P.x1-P.x0)*P.bw};
+  P.Y=function(y){return P.by+P.bh-(y-P.y0)/(P.y1-P.y0)*P.bh};
+  return P;
+}
+function clipBox(ctx,P,fn){ctx.save();ctx.beginPath();ctx.rect(P.bx,P.by,P.bw,P.bh);ctx.clip();fn();ctx.restore()}
+function grid(ctx,P,sx,sy,labels){
+  clipBox(ctx,P,function(){
+    ctx.lineWidth=1;ctx.strokeStyle=C.grid;ctx.beginPath();
+    var x,y;
+    for(x=Math.ceil(P.x0/sx)*sx;x<=P.x1+1e-9;x+=sx){ctx.moveTo(P.X(x),P.by);ctx.lineTo(P.X(x),P.by+P.bh)}
+    for(y=Math.ceil(P.y0/sy)*sy;y<=P.y1+1e-9;y+=sy){ctx.moveTo(P.bx,P.Y(y));ctx.lineTo(P.bx+P.bw,P.Y(y))}
+    ctx.stroke();
+    ctx.strokeStyle=C.axis;ctx.lineWidth=2;ctx.beginPath();
+    if(P.x0<0&&P.x1>0){ctx.moveTo(P.X(0),P.by);ctx.lineTo(P.X(0),P.by+P.bh)}
+    if(P.y0<0&&P.y1>0){ctx.moveTo(P.bx,P.Y(0));ctx.lineTo(P.bx+P.bw,P.Y(0))}
+    ctx.stroke();
+    if(labels){
+      ctx.fillStyle='#7d869c';ctx.font='11px '+SANS;ctx.textAlign='center';
+      for(x=Math.ceil(P.x0/sx)*sx;x<=P.x1+1e-9;x+=sx){if(Math.abs(x)<1e-9)continue;ctx.fillText(fmt(x),P.X(x),Math.min(Math.max(P.Y(0)+14,P.by+12),P.by+P.bh-4))}
+      ctx.textAlign='right';
+      for(y=Math.ceil(P.y0/sy)*sy;y<=P.y1+1e-9;y+=sy){if(Math.abs(y)<1e-9)continue;ctx.fillText(fmt(y),Math.min(Math.max(P.X(0)-6,P.bx+22),P.bx+P.bw-4),P.Y(y)+4)}
+    }
+  });
+}
+function curve(ctx,P,f,col,wd){
+  clipBox(ctx,P,function(){
+    ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.lineJoin='round';ctx.shadowColor=col;ctx.shadowBlur=8;ctx.beginPath();
+    var n=500;for(var i=0;i<=n;i++){var x=P.x0+(P.x1-P.x0)*i/n,y=f(x);if(!isFinite(y))continue;if(i)ctx.lineTo(P.X(x),P.Y(y));else ctx.moveTo(P.X(x),P.Y(y))}
+    ctx.stroke();
+  });
+}
+function dot(ctx,P,x,y,col,r){ctx.save();ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(P.X(x),P.Y(y),r||6,0,7);ctx.fill();ctx.restore()}
+function rootsNum(f,x0,x1){
+  var n=3000,out=[],px=x0,py=f(px);
+  for(var i=1;i<=n;i++){
+    var x=x0+(x1-x0)*i/n,y=f(x);
+    if(y===0){out.push(x)}
+    else if(py*y<0){var lo=px,hi=x,flo=py;for(var k=0;k<50;k++){var mid=(lo+hi)/2,fm=f(mid);if(flo*fm<=0)hi=mid;else{lo=mid;flo=fm}}out.push((lo+hi)/2)}
+    px=x;py=y;
+  }
+  return out;
+}
+function pill(ctx,txt,x,y,col){
+  ctx.save();ctx.font='600 15px '+SANS;var w=ctx.measureText(txt).width+26;
+  ctx.fillStyle='#0b0c10e6';ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(x,y,w,30,15);else ctx.rect(x,y,w,30);
+  ctx.fill();ctx.stroke();ctx.fillStyle=col;ctx.textBaseline='middle';ctx.fillText(txt,x+13,y+16);ctx.restore();
+}
+function cnt(n){return n===1?'1 solução':n+' soluções'}
+
+/* ---------- passos ---------- */
+var STEPS=[];
+
+/* 0: escada dos graus */
+function counts0(V){
+  var c2=V.t<3-0.03?2:(Math.abs(V.t-3)<=0.03?1:0);
+  var c3=rootsNum(function(x){return x*x*x/9-x+V.t},-7,7).length;
+  return[1,c2,c3];
+}
+STEPS.push({
+  t:'A escada dos graus',
+  html:'<p>Toda equação é uma pergunta: <b>onde a curva cruza o eixo?</b> Empurre as três curvas para cima e para baixo e conte os cruzamentos.</p><p>A reta sempre cruza uma vez. A parábola pode cruzar 2 vezes, 1 vez ou nenhuma. O cubo sempre cruza pelo menos uma. Guarde essa diferença.</p>',
+  ctl:[{k:'t',l:'t',min:-4,max:4,step:0.05,val:0,u:''}],
+  draw:function(ctx,w,h,V){
+    var vert=w<560,pad=14,gap=12,bw,bh,i;
+    if(vert){bw=w-2*pad;bh=(h-2*pad-2*gap)/3}else{bw=(w-2*pad-2*gap)/3;bh=h-2*pad}
+    var titles=['1º grau','2º grau','3º grau'],eqs=['ax + b = 0','ax² + bx + c = 0','ax³ + bx² + cx + d = 0'];
+    var fs=[function(x){return 0.8*x+V.t},function(x){return x*x/3-3+V.t},function(x){return x*x*x/9-x+V.t}];
+    var cs=counts0(V);
+    for(i=0;i<3;i++){
+      var bx=vert?pad:pad+i*(bw+gap),by=vert?pad+i*(bh+gap):pad;
+      ctx.fillStyle=C.card;ctx.strokeStyle='#222838';ctx.lineWidth=1;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,bw,bh,12);else ctx.rect(bx,by,bw,bh);ctx.fill();ctx.stroke();
+      T(ctx,titles[i],bx+14,by+26,{font:'700 17px '+SANS});
+      if(!vert)T(ctx,eqs[i],bx+14,by+46,{font:'italic 500 15px '+SERIF,col:C.muted});
+      T(ctx,cnt(cs[i]),bx+bw-14,by+26,{font:'600 14px '+SANS,al:'right',col:cs[i]===0?C.red:C.green});
+      var top=vert?36:58,P=plot({x:bx+8,y:by+top,w:bw-16,h:bh-top-8},[-6,6],[-6,6]);
+      grid(ctx,P,2,2,false);
+      curve(ctx,P,fs[i],C.blue,3);
+      rootsNum(fs[i],-6,6).forEach(function(r){dot(ctx,P,r,0,C.yellow,6)});
+      if(i===1&&cs[1]===1)dot(ctx,P,0,0,C.yellow,6);
+    }
+  },
+  live:function(V){var c=counts0(V);return 'cruzamentos: '+G_('1º grau: '+c[0])+' · '+B_('2º grau: '+c[1])+' · '+Y_('3º grau: '+c[2])}
+});
+
+/* 1: Bhaskara por dentro */
+STEPS.push({
+  t:'Bhaskara por dentro',
+  html:'<p>Por que a fórmula funciona? Porque ela fecha um <b>quadrado incompleto</b>. Em <b>x² + bx = c</b>, o x² é um quadrado de lado x, e o bx são dois retângulos de lados x e b/2.</p><p>Falta um cantinho de área <b>(b/2)²</b> para formar um quadrado grande. Arraste <b>completar</b> e a fórmula aparece sozinha.</p>',
+  ctl:[{k:'b',l:'b',min:1,max:8,step:1,val:4,u:''},{k:'c',l:'c',min:1,max:40,step:1,val:12,u:''},{k:'s',l:'completar',min:0,max:1,step:0.01,val:0,u:'',wide:true}],
+  draw:function(ctx,w,h,V){
+    var b=V.b,c=V.c,s=V.s,h2=b/2,x=-h2+Math.sqrt(c+h2*h2),S=x+h2;
+    var u=Math.min((w-150)/(S+1.4+h2),(h-130)/S),ox=74,oy=h-64;
+    function X(a){return ox+a*u}function Y(a){return oy-a*u}
+    function rect(x0,y0,x1,y1,fill,stroke,dash){
+      ctx.save();ctx.beginPath();ctx.rect(X(x0),Y(y1),(x1-x0)*u,(y1-y0)*u);
+      if(fill){ctx.fillStyle=fill;ctx.fill()}
+      ctx.strokeStyle=stroke;ctx.lineWidth=2;if(dash)ctx.setLineDash([6,5]);ctx.stroke();ctx.restore();
+    }
+    rect(0,0,S,S,null,'#ffffff40',true);
+    rect(0,0,x,x,'rgba(88,196,221,0.55)',C.blue);
+    rect(x,0,S,x,'rgba(131,193,103,0.55)',C.green);
+    rect(0,x,x,S,'rgba(131,193,103,0.55)',C.green);
+    var dx=(1-s)*(S+1.0-x);
+    if(s<0.995)rect(x,x,S,S,null,'#ffd54a80',true);
+    rect(x+dx,x,S+dx,S,'rgba(255,213,74,0.6)',C.yellow);
+    var big={font:'italic 500 '+Math.max(14,Math.min(26,u*0.7))+'px '+SERIF,al:'center',base:'middle'};
+    if(x*u>34)T(ctx,'x²',X(x/2),Y(x/2),Object.assign({col:'#eaffff'},big));
+    if(h2*u>26&&x*u>26){T(ctx,fmt(h2)+'·x',X(x+h2/2),Y(x/2),Object.assign({col:'#efffe6'},big));T(ctx,fmt(h2)+'·x',X(x/2),Y(x+h2/2),Object.assign({col:'#efffe6'},big))}
+    if(h2*u>26)T(ctx,fmt(h2*h2),X(x+h2/2+dx),Y(x+h2/2),Object.assign({col:'#fff6cf'},big));
+    var sm={font:'italic 500 16px '+SERIF,col:C.muted,al:'center'};
+    T(ctx,'x',X(x/2),Y(0)+24,sm);T(ctx,fmt(h2),X(x+h2/2),Y(0)+24,sm);
+    T(ctx,'x',X(0)-14,Y(x/2)+5,Object.assign({},sm,{al:'right'}));T(ctx,fmt(h2),X(0)-14,Y(x+h2/2)+5,Object.assign({},sm,{al:'right'}));
+    T(ctx,'azul + verde = c = '+c,16,28,{font:'600 15px '+SANS,col:C.green});
+    T(ctx,'+ amarelo ('+fmt(h2*h2)+') = '+fmt(c+h2*h2)+' = '+fmt(S)+'²',16,50,{font:'600 15px '+SANS,col:C.yellow});
+  },
+  live:function(V){
+    var b=V.b,c=V.c,s=V.s,h2=b/2,r=Math.sqrt(c+h2*h2),x=-h2+r;
+    var ln=['x² + '+fmt(b)+'x = '+fmt(c),
+      'x² + '+fmt(b)+'x + '+fmt(h2*h2)+' = '+fmt(c)+' + '+fmt(h2*h2),
+      '(x + '+fmt(h2)+')² = '+fmt(c+h2*h2),
+      'x + '+fmt(h2)+' = ±'+fmt(r)+'  →  x = '+fmt(x)+' ou x = '+fmt(-h2-r)];
+    var out=ln[0];
+    if(s>0.02)out+='<br>'+ln[1];else out+='<br><small>falta o cantinho amarelo…</small>';
+    if(s>=0.99)out+='<br>'+ln[2]+'<br>'+ln[3]+'<br><small>É isso que a fórmula faz: x = (−b ± √(b² + 4c)) / 2</small>';
+    return out;
+  }
+});
+
+/* 2: parábola e discriminante */
+function quad(V){var a=Math.abs(V.a)<0.05?0.1:V.a,D=V.b*V.b-4*a*V.c;return{a:a,D:D}}
+STEPS.push({
+  t:'Quando a parábola não cruza',
+  html:'<p>Mexa em a, b e c. O número <b>Δ = b² − 4ac</b> diz o que acontece: positivo, a parábola cruza duas vezes; zero, só encosta; negativo, passa reto.</p><p>Com Δ negativo, a conta pede raiz de número negativo. Na época, ninguém ligava: era só “essa equação não tem solução”. E tudo bem.</p>',
+  ctl:[{k:'a',l:'a',min:-2,max:2,step:0.1,val:1,u:''},{k:'b',l:'b',min:-6,max:6,step:0.5,val:-2,u:''},{k:'c',l:'c',min:-8,max:8,step:0.5,val:-3,u:''}],
+  chips:[{l:'Cruza duas vezes',set:{a:1,b:-2,c:-3}},{l:'Só encosta',set:{a:1,b:-2,c:1}},{l:'Não cruza',set:{a:1,b:-2,c:3}}],
+  draw:function(ctx,w,h,V){
+    var q=quad(V),P=plot({x:16,y:16,w:w-32,h:h-32},[-8,8],[-10,10]);
+    grid(ctx,P,1,2,true);
+    curve(ctx,P,function(x){return q.a*x*x+V.b*x+V.c},C.blue,3.5);
+    var col,msg;
+    if(q.D>1e-9){var sq=Math.sqrt(q.D);[(-V.b+sq)/(2*q.a),(-V.b-sq)/(2*q.a)].forEach(function(r){dot(ctx,P,r,0,C.yellow,7);T(ctx,'x = '+fmt(r),P.X(r),P.Y(0)-14,{font:'600 14px '+SANS,al:'center',col:C.yellow})});col=C.green;msg='Δ = '+fmt(q.D)+'  cruza duas vezes'}
+    else if(Math.abs(q.D)<=1e-9){var r0=-V.b/(2*q.a);dot(ctx,P,r0,0,C.yellow,7);T(ctx,'x = '+fmt(r0),P.X(r0),P.Y(0)-14,{font:'600 14px '+SANS,al:'center',col:C.yellow});col=C.yellow;msg='Δ = 0  só encosta'}
+    else{col=C.red;msg='Δ = '+fmt(q.D)+'  não cruza o eixo'}
+    pill(ctx,msg,30,28,col);
+  },
+  live:function(V){
+    var q=quad(V),a=q.a,b=V.b,c=V.c,s='Δ = b² − 4ac = ('+fmt(b)+')² − 4·'+fmt(a)+'·('+fmt(c)+') = <b>'+fmt(q.D)+'</b><br>';
+    if(q.D>1e-9){var sq=Math.sqrt(q.D);s+='x = (−b ± √Δ) / 2a = ('+fmt(-b)+' ± '+fmt(sq)+') / '+fmt(2*a)+'<br>→ x = <b>'+fmt((-b+sq)/(2*a))+'</b> e x = <b>'+fmt((-b-sq)/(2*a))+'</b>'}
+    else if(Math.abs(q.D)<=1e-9)s+='x = −b / 2a = <b>'+fmt(-b/(2*a))+'</b> (uma só)';
+    else s+='√Δ = √('+fmt(q.D)+') <span class="cr">não existe</span> <small>(por enquanto)</small>';
+    return s;
+  }
+});
+
+/* 3: o cubo */
+function cardano(V){var D=V.q*V.q/4+V.p*V.p*V.p/27;return D}
+STEPS.push({
+  t:'O cubo sempre cruza',
+  html:'<p>Agora o cubo: <b>x³ + px + q = 0</b>. Ele sempre atravessa o eixo, então a raiz real é garantida. Em 1545, Cardano publicou uma fórmula para achá-la.</p><p>Só que, em alguns casos, a fórmula passa por uma <b>raiz de número negativo</b> no meio da conta, mesmo com três respostas bem reais no gráfico. Aperte <b>x³ = 15x + 4</b> e olhe.</p>',
+  ctl:[{k:'p',l:'p',min:-15,max:6,step:1,val:3,u:''},{k:'q',l:'q',min:-20,max:20,step:1,val:-4,u:''}],
+  chips:[{l:'x³ = 15x + 4',set:{p:-15,q:-4}},{l:'x³ − 7x + 6',set:{p:-7,q:6}},{l:'x³ + 3x − 4',set:{p:3,q:-4}}],
+  draw:function(ctx,w,h,V){
+    var P=plot({x:16,y:16,w:w-32,h:h-32},[-7,7],[-24,24]),f=function(x){return x*x*x+V.p*x+V.q};
+    grid(ctx,P,1,4,true);
+    curve(ctx,P,f,C.blue,3.5);
+    var rs=rootsNum(f,-7,7);
+    rs.forEach(function(r){dot(ctx,P,r,0,C.yellow,7);T(ctx,'x = '+fmt(r),P.X(r),P.Y(0)-14,{font:'600 14px '+SANS,al:'center',col:C.yellow})});
+    var D=cardano(V);
+    if(D<-1e-9)pill(ctx,'3 raízes reais, mas a fórmula pede √ de número negativo',30,28,C.violet);
+    else pill(ctx,(rs.length===1?'1 raiz real':rs.length+' raízes reais')+', a fórmula funciona com números reais',30,28,C.green);
+  },
+  live:function(V){
+    var D=cardano(V),f=function(x){return x*x*x+V.p*x+V.q};
+    var s='D = q²/4 + p³/27 = '+fmt(V.q*V.q/4)+' + ('+fmt(V.p*V.p*V.p/27)+') = <b>'+fmt(D)+'</b><br>';
+    if(D>=0){var t=Math.cbrt(-V.q/2+Math.sqrt(D))+Math.cbrt(-V.q/2-Math.sqrt(D));s+='x = ∛(−q/2 + √D) + ∛(−q/2 − √D) = <b>'+fmt(t)+'</b>'}
+    else{s+='√D = √('+fmt(D)+') = <span class="cv">'+fmt(Math.sqrt(-D))+'·i</span><br>x = ∛('+fmt(-V.q/2)+' + <span class="cv">'+fmt(Math.sqrt(-D))+'i</span>) + ∛('+fmt(-V.q/2)+' − <span class="cv">'+fmt(Math.sqrt(-D))+'i</span>)<br><small>Mas o gráfico mostra raízes reais: '+rootsNum(f,-7,7).map(fmt).join(', ')+'.</small>'}
+    return s;
+  }
+});
+
+/* 4: Bombelli */
+function cube(a,b){return[a*a*a-3*a*b*b,3*a*a*b-b*b*b]}
+STEPS.push({
+  t:'O andaime do Bombelli',
+  html:'<p>Bombelli (1572) fez uma pergunta ousada: e se eu tratar essa raiz negativa como um número comum e continuar a conta?</p><p>Em <b>x³ = 15x + 4</b> a fórmula dá <b>∛(2 + 11i) + ∛(2 − 11i)</b>. Ele percebeu que <b>(2 + i)³ = 2 + 11i</b>. Então as duas raízes cúbicas são <b>2 + i</b> e <b>2 − i</b>, e na soma os <b>i</b> se cancelam: sobra <b>4</b>.</p><p>O número “impossível” foi um andaime: serviu para subir e some no final.</p>',
+  ctl:[{k:'a',l:'Re',min:1,max:3,step:1,val:2,u:''},{k:'b',l:'Im',min:1,max:3,step:1,val:1,u:''}],
+  draw:function(ctx,w,h,V){
+    var a=V.a,b=V.b,z3=cube(a,b),R=Math.max(Math.hypot(a,b),Math.hypot(z3[0],z3[1]),2*a)*1.25;
+    var u=Math.min((w-60)/(2*R),(h-60)/(2*R)),cx=w/2,cy=h/2;
+    var P={x0:-R,x1:R,y0:-R,y1:R,bx:cx-R*u,by:cy-R*u,bw:2*R*u,bh:2*R*u};
+    P.X=function(x){return cx+x*u};P.Y=function(y){return cy-y*u};
+    var st=niceStep(R/3);grid(ctx,{x0:-R,x1:R,y0:-R,y1:R,bx:0,by:0,bw:w,bh:h,X:P.X,Y:P.Y},st,st,true);
+    function arrow(x0,y0,x1,y1,col,wd,dash){
+      var X0=P.X(x0),Y0=P.Y(y0),X1=P.X(x1),Y1=P.Y(y1),an=Math.atan2(Y1-Y0,X1-X0),hh=12;
+      ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=wd;ctx.lineCap='round';if(dash)ctx.setLineDash([6,5]);
+      ctx.beginPath();ctx.moveTo(X0,Y0);ctx.lineTo(X1-Math.cos(an)*hh*0.6,Y1-Math.sin(an)*hh*0.6);ctx.stroke();
+      if(!dash){ctx.beginPath();ctx.moveTo(X1,Y1);ctx.lineTo(X1-hh*Math.cos(an-0.4),Y1-hh*Math.sin(an-0.4));ctx.lineTo(X1-hh*Math.cos(an+0.4),Y1-hh*Math.sin(an+0.4));ctx.closePath();ctx.fill()}
+      ctx.restore();
+    }
+    function lab(txt,x,y,col,dx,dy){T(ctx,txt,P.X(x)+(dx||10),P.Y(y)+(dy||-8),{font:'italic 500 19px '+SERIF,col:col})}
+    arrow(0,0,z3[0],z3[1],C.blue,3);lab(fc(z3[0],z3[1]),z3[0],z3[1],C.blue);
+    arrow(0,0,z3[0],-z3[1],C.violet,3);lab(fc(z3[0],-z3[1]),z3[0],-z3[1],C.violet,10,18);
+    arrow(0,0,a,b,C.green,4.5);lab(fc(a,b),a,b,C.green);
+    arrow(0,0,a,-b,C.green,4.5);lab(fc(a,-b),a,-b,C.green,10,18);
+    arrow(a,b,2*a,0,C.yellow,2,true);arrow(a,-b,2*a,0,C.yellow,2,true);
+    arrow(0,0,2*a,0,C.yellow,5);lab(fmt(2*a),2*a,0,C.yellow,14,26);
+    T(ctx,'azul e roxo: o que a fórmula pede (∛ de cada um)',16,28,{font:'600 14px '+SANS,col:C.blue});
+    T(ctx,'verde: as raízes cúbicas',16,48,{font:'600 14px '+SANS,col:C.green});
+    T(ctx,'amarelo: a soma, sem parte imaginária',16,68,{font:'600 14px '+SANS,col:C.yellow});
+  },
+  live:function(V){
+    var a=V.a,b=V.b,z=cube(a,b);
+    return '('+fc(a,b)+')³ = <b>'+fc(z[0],z[1])+'</b><br>('+fc(a,-b)+')³ = <b>'+fc(z[0],-z[1])+'</b><br>'+
+      '∛('+fc(z[0],z[1])+') + ∛('+fc(z[0],-z[1])+') = ('+fc(a,b)+') + ('+fc(a,-b)+') = <b class="cy">'+fmt(2*a)+'</b>'+
+      (a===2&&b===1?'<br><small>É a raiz de x³ = 15x + 4: 4³ = 15·4 + 4 = 64.</small>':'');
+  }
+});
+
+/* 5: i como rotação */
+STEPS.push({
+  t:'E o que é esse i?',
+  html:'<p>Por quase 250 anos o <b>i</b> foi só um truque de conta. Depois alguém desenhou: <b>a + bi</b> é um ponto no plano, e multiplicar por <b>i</b> gira esse ponto <b>90°</b>.</p><p>Girar duas vezes dá meia volta, que é multiplicar por −1. Por isso <b>i² = −1</b>. O “impossível” era uma rotação.</p>',
+  ctl:[{k:'f',l:'φ',min:0,max:180,step:1,val:90,u:'°'}],
+  chips:[{l:'× i (90°)',set:{f:90}},{l:'× i · i (180°)',set:{f:180}},{l:'sem girar',set:{f:0}}],
+  draw:function(ctx,w,h,V){
+    var R=5.4,u=Math.min(w,h)/(2*R),cx=w/2,cy=h/2,z=[3,1.5];
+    var P={X:function(x){return cx+x*u},Y:function(y){return cy-y*u}};
+    grid(ctx,{x0:-R*w/Math.min(w,h),x1:R*w/Math.min(w,h),y0:-R*h/Math.min(w,h),y1:R*h/Math.min(w,h),bx:0,by:0,bw:w,bh:h,X:P.X,Y:P.Y},1,1,true);
+    var f=V.f*Math.PI/180,zr=[z[0]*Math.cos(f)-z[1]*Math.sin(f),z[0]*Math.sin(f)+z[1]*Math.cos(f)];
+    var rad=Math.hypot(z[0],z[1]),a0=Math.atan2(z[1],z[0]);
+    ctx.save();ctx.strokeStyle='#ffffff30';ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(cx,cy,rad*u,0,7);ctx.stroke();ctx.restore();
+    ctx.save();ctx.strokeStyle=C.yellow;ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,rad*u*0.55,-a0,-(a0+f),true);ctx.stroke();ctx.restore();
+    function arrow(p,col,wd){
+      var X1=P.X(p[0]),Y1=P.Y(p[1]),an=Math.atan2(Y1-cy,X1-cx),hh=13;
+      ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=wd;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(X1-Math.cos(an)*hh*0.6,Y1-Math.sin(an)*hh*0.6);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(X1,Y1);ctx.lineTo(X1-hh*Math.cos(an-0.4),Y1-hh*Math.sin(an-0.4));ctx.lineTo(X1-hh*Math.cos(an+0.4),Y1-hh*Math.sin(an+0.4));ctx.closePath();ctx.fill();ctx.restore();
+    }
+    arrow(z,C.green,4);T(ctx,'z = '+fc(z[0],z[1]),P.X(z[0])+10,P.Y(z[1])-10,{font:'italic 500 20px '+SERIF,col:C.green});
+    if(V.f>0){
+      arrow(zr,C.yellow,4.5);
+      var nm=V.f===90?'i·z':V.f===180?'i²·z = −z':'z girado';
+      T(ctx,nm+' = '+fc(zr[0],zr[1]),P.X(zr[0])+10,P.Y(zr[1])-10,{font:'italic 500 20px '+SERIF,col:C.yellow});
+      T(ctx,V.f+'°',cx+rad*u*0.62*Math.cos(a0+f/2),cy-rad*u*0.62*Math.sin(a0+f/2),{font:'600 15px '+SANS,col:C.yellow,al:'center',base:'middle'});
+    }
+  },
+  live:function(V){
+    var z=[3,1.5],f=V.f*Math.PI/180,zr=[z[0]*Math.cos(f)-z[1]*Math.sin(f),z[0]*Math.sin(f)+z[1]*Math.cos(f)];
+    if(V.f===90)return 'i·('+fc(z[0],z[1])+') = '+fc(0,z[0])+' + i²·'+fmt(z[1])+' = <b>'+fc(zr[0],zr[1])+'</b><br><small>i² = −1 aqui vale porque girar 90° duas vezes dá 180°.</small>';
+    if(V.f===180)return 'i·i·('+fc(z[0],z[1])+') = <b>'+fc(zr[0],zr[1])+'</b> = −z<br><small>Duas rotações de 90° = meia volta = multiplicar por −1.</small>';
+    return '(cos φ + i·sen φ)·z = <b>'+fc(zr[0],zr[1])+'</b>';
+  }
+});
+
+function G_(s){return '<span class="cg">'+s+'</span>'}
+function B_(s){return '<span class="cb">'+s+'</span>'}
+function Y_(s){return '<span class="cy">'+s+'</span>'}
+
+/* ---------- motor ---------- */
+var cur=0,V={},cv=$('#cv'),ctx=cv.getContext('2d'),W=300,H=170,DPR=1;
+function fit(){
+  var r=$('#cell').getBoundingClientRect();if(r.width<2)return;
+  DPR=Math.min(window.devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+}
+var raf=0;function redraw(){if(!raf)raf=requestAnimationFrame(function(){raf=0;render()})}
+var lastForm='';
+function render(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  var st=STEPS[cur];st.draw(ctx,W,H,V);
+  var html=st.live(V);if(html!==lastForm){lastForm=html;$('#form').innerHTML=html}
+}
+function buildCtl(st){
+  var box=$('#ctl');box.innerHTML='';
+  (st.ctl||[]).forEach(function(c){
+    var lb=document.createElement('label');lb.className='cl';
+    var sp=document.createElement('span');sp.textContent=c.l;if(c.wide)lb.style.gridTemplateColumns='6.4em 1fr 3.4em';
+    var inp=document.createElement('input');inp.type='range';inp.min=c.min;inp.max=c.max;inp.step=c.step;inp.value=V[c.k];inp.dataset.k=c.k;inp.setAttribute('aria-label',c.l);
+    var out=document.createElement('output');out.textContent=fmt(V[c.k])+c.u;
+    inp.addEventListener('input',function(){V[c.k]=parseFloat(inp.value);out.textContent=fmt(V[c.k])+c.u;redraw()});
+    lb.appendChild(sp);lb.appendChild(inp);lb.appendChild(out);box.appendChild(lb);
+  });
+  var cb=$('#chips');cb.innerHTML='';
+  (st.chips||[]).forEach(function(ch){
+    var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=ch.l;
+    b.addEventListener('click',function(){
+      Object.keys(ch.set).forEach(function(k){V[k]=ch.set[k]});
+      [].forEach.call(box.querySelectorAll('input'),function(i){i.value=V[i.dataset.k];i.nextElementSibling.textContent=fmt(V[i.dataset.k])+((st.ctl.filter(function(c){return c.k===i.dataset.k})[0]||{}).u||'')});
+      redraw();
+    });
+    cb.appendChild(b);
+  });
+}
+function go(i){
+  cur=Math.max(0,Math.min(STEPS.length-1,i));var st=STEPS[cur];
+  V={};(st.ctl||[]).forEach(function(c){V[c.k]=c.val});
+  buildCtl(st);
+  $('#prog').textContent='Passo '+(cur+1)+' de '+STEPS.length;
+  $('#title').textContent=st.t;$('#body').innerHTML=st.html;
+  $('#prev').disabled=cur===0;$('#next').disabled=cur===STEPS.length-1;
+  $('#next').textContent=cur===STEPS.length-2?'Último passo':'Próximo';
+  [].forEach.call($('#steps').children,function(b,k){b.setAttribute('aria-pressed',String(k===cur))});
+  lastForm='';redraw();
+}
+STEPS.forEach(function(st,i){
+  var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=(i+1);b.title=st.t;b.setAttribute('aria-label','Passo '+(i+1)+': '+st.t);
+  b.addEventListener('click',function(){go(i)});$('#steps').appendChild(b);
+});
+$('#prev').addEventListener('click',function(){go(cur-1)});
+$('#next').addEventListener('click',function(){go(cur+1)});
+if(window.ResizeObserver)new ResizeObserver(function(){fit();redraw()}).observe($('#cell'));
+window.addEventListener('resize',function(){fit();redraw()});
+fit();go(0);
+window.__ep={go:go,V:function(){return V}};
+})();
+</script>
+
+</body>
+</html>
